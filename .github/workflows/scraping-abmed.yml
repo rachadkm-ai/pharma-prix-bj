@@ -1,0 +1,51 @@
+name: Mise à jour hebdomadaire de la base ABMed
+
+# Chaque lundi à 3h00 UTC (4h00 à Cotonou) + lancement manuel possible depuis GitHub.
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout du code
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # Lit les ~530 pages du répertoire et régénère public/data/*.json.
+      # Le script refuse d'écraser la base si le scraping paraît incomplet.
+      - name: Scraper le répertoire ABMed
+        run: node scripts/scrape-abmed.mjs
+
+      # Publie la nouvelle base seulement si elle a changé.
+      # L'app la télécharge ensuite automatiquement (VITE_DATA_URL).
+      - name: Enregistrer la base mise à jour
+        run: |
+          git config user.name "abmed-bot"
+          git config user.email "abmed-bot@users.noreply.github.com"
+          git add public/data/medicaments-abmed-normalise.json
+          if git diff --cached --quiet; then
+            echo "Aucun changement dans le répertoire ABMed cette semaine."
+            exit 0
+          fi
+          git add public/data/version.json
+          git commit -m "Base ABMed mise à jour ($(date -u +%Y-%m-%d))"
+          git push
+
+      - name: Sauvegarder la base comme artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: base-abmed-${{ github.run_number }}
+          path: public/data/*.json
+          retention-days: 30

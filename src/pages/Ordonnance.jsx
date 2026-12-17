@@ -1,0 +1,75 @@
+import { useOrdonnance } from '../context/OrdonnanceContext';
+import { calculatePrice } from '../utils/priceCalculator';
+import { Trash2, Plus, Minus, Receipt } from 'lucide-react';
+
+export default function Ordonnance({ coefficient }) {
+  const { ordonnance, updateQuantity, removeMedicine, clearOrdonnance } = useOrdonnance();
+
+  // Calculate total price
+  const total = ordonnance.reduce((acc, med) => {
+    const unitPrice = calculatePrice(med.pght_fcfa, coefficient);
+    return acc + (unitPrice * med.quantite);
+  }, 0);
+
+  return (
+    <div style={{ padding: '1.5rem 1rem 6rem' }}>
+      <div className="flex justify-between items-center mb-4">
+        <h1 className="text-xl m-0">Mon Ordonnance</h1>
+        {ordonnance.length > 0 && (
+          <button className="btn btn-outline" style={{ padding: '0.5rem 1rem', fontSize: '0.8rem', color: 'var(--danger)', borderColor: 'var(--danger)' }} onClick={clearOrdonnance}>
+            Vider
+          </button>
+        )}
+      </div>
+
+      {ordonnance.length === 0 ? (
+        <div className="state-container">
+          <Receipt size={48} className="text-muted mb-4" />
+          <p>Votre ordonnance est vide.</p>
+          <p className="text-sm">Recherchez des médicaments pour les ajouter ici et estimer le coût total.</p>
+        </div>
+      ) : (
+        <>
+          <div className="card mb-4" style={{ background: 'var(--primary-gradient)', color: 'white' }}>
+            <span className="text-sm opacity-90 block mb-1">Coût Total Estimé</span>
+            <div className="text-3xl font-bold">{total.toLocaleString('fr-FR')} FCFA</div>
+            <p className="text-sm opacity-80 mt-2">Le prix en pharmacie peut légèrement varier.</p>
+          </div>
+
+          <div className="flex-col gap-2">
+            {ordonnance.map((item, idx) => {
+              const unitPrice = calculatePrice(item.pght_fcfa, coefficient);
+              const lineTotal = unitPrice * item.quantite;
+
+              return (
+                <div key={idx} className="card flex-col gap-2" style={{ padding: '1rem' }}>
+                  <div className="flex justify-between">
+                    <h3 className="font-bold text-md" style={{ color: 'var(--text-main)' }}>{item.nom}</h3>
+                    <span className="text-primary font-bold">{lineTotal.toLocaleString()} FCFA</span>
+                  </div>
+                  <p className="text-xs text-muted">{item.forme} - {item.dosage}</p>
+                  
+                  <div className="flex justify-between items-center mt-2 pt-2" style={{ borderTop: '1px solid var(--border)' }}>
+                    <div className="flex items-center gap-2">
+                      <button className="btn btn-outline" style={{ padding: '0.25rem', borderRadius: '8px' }} onClick={() => updateQuantity(item.nom, item.quantite - 1)}>
+                        <Minus size={16} />
+                      </button>
+                      <span className="font-bold px-2">{item.quantite}</span>
+                      <button className="btn btn-outline" style={{ padding: '0.25rem', borderRadius: '8px' }} onClick={() => updateQuantity(item.nom, item.quantite + 1)}>
+                        <Plus size={16} />
+                      </button>
+                    </div>
+                    
+                    <button className="btn btn-outline" style={{ color: 'var(--danger)', borderColor: 'transparent', padding: '0.5rem' }} onClick={() => removeMedicine(item.nom)}>
+                      <Trash2 size={18} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
