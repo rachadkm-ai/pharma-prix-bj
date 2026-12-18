@@ -2,6 +2,8 @@ import { createContext, useContext, useState, useEffect } from 'react';
 
 const OrdonnanceContext = createContext();
 
+export const medicineKey = (med) => `${med.designation || med.nom}|${med.n_amm || ''}`;
+
 export function OrdonnanceProvider({ children }) {
   const [ordonnance, setOrdonnance] = useState([]);
 
@@ -18,33 +20,33 @@ export function OrdonnanceProvider({ children }) {
     localStorage.setItem('pharmaOrdonnance', JSON.stringify(newOrdonnance));
   };
 
+  // Une ligne = une présentation précise (désignation + n° AMM), car un même nom
+  // peut exister en plusieurs dosages/formes (ex. Coartem enfant et adulte).
   const addMedicine = (medicine) => {
+    const key = medicineKey(medicine);
     setOrdonnance((prev) => {
-      // Check if already in
-      const exists = prev.find(item => item.nom === medicine.nom);
-      if (exists) {
-        const updated = prev.map(item => item.nom === medicine.nom ? { ...item, quantite: item.quantite + 1 } : item);
-        saveToStorage(updated);
-        return updated;
-      }
-      const updated = [...prev, { ...medicine, quantite: 1 }];
+      const exists = prev.some((item) => medicineKey(item) === key);
+      const updated = exists
+        ? prev.map((item) => (medicineKey(item) === key ? { ...item, quantite: item.quantite + 1 } : item))
+        : [...prev, { ...medicine, quantite: 1 }];
       saveToStorage(updated);
       return updated;
     });
   };
 
-  const removeMedicine = (nom) => {
+  const removeMedicine = (key) => {
     setOrdonnance((prev) => {
-      const updated = prev.filter(item => item.nom !== nom);
+      const updated = prev.filter((item) => medicineKey(item) !== key);
       saveToStorage(updated);
       return updated;
     });
   };
 
-  const updateQuantity = (nom, quantite) => {
+  const updateQuantity = (key, quantite) => {
     setOrdonnance((prev) => {
-      if (quantite <= 0) return prev.filter(item => item.nom !== nom);
-      const updated = prev.map(item => item.nom === nom ? { ...item, quantite } : item);
+      const updated = quantite <= 0
+        ? prev.filter((item) => medicineKey(item) !== key)
+        : prev.map((item) => (medicineKey(item) === key ? { ...item, quantite } : item));
       saveToStorage(updated);
       return updated;
     });

@@ -1,4 +1,4 @@
-import { useOrdonnance } from '../context/OrdonnanceContext';
+import { useOrdonnance, medicineKey } from '../context/OrdonnanceContext';
 import { calculatePrice } from '../utils/priceCalculator';
 import { Trash2, Plus, Minus, Receipt } from 'lucide-react';
 
@@ -31,12 +31,13 @@ export default function Ordonnance({ coefficient }) {
       ) : (
         <>
           <div className="flex-col gap-2">
-            {ordonnance.map((item, idx) => {
+            {ordonnance.map((item) => {
+              const key = medicineKey(item);
               const unitPrice = calculatePrice(item.pght_fcfa, coefficient);
               const lineTotal = unitPrice * item.quantite;
 
               return (
-                <div key={idx} className="card flex-col gap-2" style={{ padding: '1rem' }}>
+                <div key={key} className="card flex-col gap-2" style={{ padding: '1rem' }}>
                   <div className="flex justify-between">
                     <h3 className="font-bold text-md" style={{ color: 'var(--text-main)' }}>{item.nom}</h3>
                     <span className="text-primary font-bold">{lineTotal.toLocaleString()} FCFA</span>
@@ -45,16 +46,16 @@ export default function Ordonnance({ coefficient }) {
                   
                   <div className="flex justify-between items-center mt-2 pt-2" style={{ borderTop: '1px solid var(--border)' }}>
                     <div className="flex items-center gap-2">
-                      <button className="btn btn-outline" style={{ padding: '0.25rem', borderRadius: '8px' }} onClick={() => updateQuantity(item.nom, item.quantite - 1)}>
+                      <button className="btn btn-outline" style={{ padding: '0.25rem', borderRadius: '8px' }} onClick={() => updateQuantity(key, item.quantite - 1)}>
                         <Minus size={16} />
                       </button>
                       <span className="font-bold px-2">{item.quantite}</span>
-                      <button className="btn btn-outline" style={{ padding: '0.25rem', borderRadius: '8px' }} onClick={() => updateQuantity(item.nom, item.quantite + 1)}>
+                      <button className="btn btn-outline" style={{ padding: '0.25rem', borderRadius: '8px' }} onClick={() => updateQuantity(key, item.quantite + 1)}>
                         <Plus size={16} />
                       </button>
                     </div>
                     
-                    <button className="btn btn-outline" style={{ color: 'var(--danger)', borderColor: 'transparent', padding: '0.5rem' }} onClick={() => removeMedicine(item.nom)}>
+                    <button className="btn btn-outline" style={{ color: 'var(--danger)', borderColor: 'transparent', padding: '0.5rem' }} onClick={() => removeMedicine(key)}>
                       <Trash2 size={18} />
                     </button>
                   </div>

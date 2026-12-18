@@ -83,17 +83,14 @@ export default function Search({ data, loading, coefficient }) {
 
   const filteredData = useMemo(() => {
     if (!query) return [];
-    const lowerQuery = query.toLowerCase();
-    
-    // Virtualisation simplifiée : on ne renvoie que les 50 premiers résultats 
+    // Recherche insensible aux accents et à la casse : « paracétamol » = « PARACETAMOL ».
+    const q = sansAccent(query);
+    if (!q) return [];
+    const champ = activeTab === 'nom' ? 'nom' : 'dci';
+
+    // Virtualisation simplifiée : on ne renvoie que les 50 premiers résultats
     // pour éviter les crashs sur mobile tout en donnant l'impression de rapidité
-    return data.filter(med => {
-      if (activeTab === 'nom') {
-        return med.nom?.toLowerCase().includes(lowerQuery);
-      } else {
-        return med.dci?.toLowerCase().includes(lowerQuery);
-      }
-    }).slice(0, 50);
+    return data.filter(med => sansAccent(med[champ]).includes(q)).slice(0, 50);
   }, [query, data, activeTab]);
 
   return (
