@@ -1,0 +1,46 @@
+name: Pharmacies de garde (VIHINTOH)
+
+# Le programme de garde de la semaine paraît souvent en milieu ou en fin de semaine :
+# on vérifie donc chaque jour à 5h00 UTC (6h00 à Cotonou). Une quinzaine de requêtes
+# seulement, et rien n'est publié si la liste n'a pas changé.
+on:
+  schedule:
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publication-donnees
+  cancel-in-progress: false
+
+jobs:
+  gardes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout du code
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Récupérer les pharmacies de garde
+        run: node scripts/scrape-gardes.mjs
+
+      - name: Publier la liste si elle a changé
+        run: |
+          git config user.name "abmed-bot"
+          git config user.email "abmed-bot@users.noreply.github.com"
+          git add public/data/gardes.json
+          if git diff --cached --quiet; then
+            echo "Liste des gardes inchangée."
+            exit 0
+          fi
+          git commit -m "Pharmacies de garde mises à jour ($(date -u +%Y-%m-%d))"
+          git pull --rebase
+          git push

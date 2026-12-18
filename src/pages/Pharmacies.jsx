@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { MapPin, Clock, ExternalLink } from 'lucide-react';
+import GardeList from '../components/GardeList';
 
 // Catégories « Tour de garde » du site de l'ONPB (listes publiées en image chaque semaine).
 const GARDE_DEPARTEMENTS = [
@@ -51,9 +52,9 @@ export default function Pharmacies() {
         </div>
       ) : (
         <div className="flex-col gap-2 mt-4" style={{ overflowY: 'auto', paddingBottom: '5rem' }}>
-          <p className="text-sm text-muted mb-2">
-            Programme officiel publié chaque semaine par l'Ordre National des Pharmaciens du Bénin (ONPB).
-            Choisissez votre département :
+          <GardeList />
+          <p className="text-sm text-muted mt-4 mb-2">
+            Programme officiel de l'Ordre National des Pharmaciens du Bénin (ONPB), par département :
           </p>
           {GARDE_DEPARTEMENTS.map((d) => (
             <a
@@ -72,9 +73,9 @@ export default function Pharmacies() {
             </a>
           ))}
           <div className="card text-sm" style={{ padding: '0.9rem 1rem' }}>
-            <p className="font-semibold mb-2">Liste introuvable pour cette semaine ?</p>
+            <p className="font-semibold mb-2">Un doute sur une garde ?</p>
             <p className="text-muted">
-              L'ONPB ne publie pas toujours chaque semaine. Appelez l'Ordre :{' '}
+              Appelez l'Ordre :{' '}
               <a href="tel:+22951878454">+229 51 87 84 54</a> ou{' '}
               <a href="tel:+22995865484">+229 95 86 54 84</a>.
             </p>

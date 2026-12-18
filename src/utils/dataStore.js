@@ -69,3 +69,35 @@ export async function checkForUpdate(currentVersion) {
     return null;
   }
 }
+
+// ---- Pharmacies de garde (relevé quotidien VIHINTOH, publié avec la base) ----
+const BUNDLED_GARDES = '/data/gardes.json';
+const CACHED_GARDES = '/remote-data/gardes.json';
+
+const validGardes = (g) => g && Array.isArray(g.gardes);
+
+// Meilleure liste disponible sans réseau (cache téléchargé ou liste intégrée à l'app).
+export async function loadLocalGardes() {
+  const [bundled, cached] = await Promise.all([
+    fetchJson(BUNDLED_GARDES).catch(() => null),
+    readCache(CACHED_GARDES),
+  ]);
+  if (validGardes(cached) && isNewer(cached, bundled)) return cached;
+  return validGardes(bundled) ? bundled : { date: null, gardes: [] };
+}
+
+// Télécharge la liste en ligne si elle est plus récente. Renvoie la liste ou null.
+export async function refreshGardes(current) {
+  if (!REMOTE_BASE || !navigator.onLine) return null;
+  try {
+    const remote = await fetchJson(`${REMOTE_BASE}/gardes.json`);
+    if (!validGardes(remote) || !isNewer(remote, current)) return null;
+    if ('caches' in window) {
+      const cache = await caches.open(CACHE_NAME);
+      await cache.put(CACHED_GARDES, new Response(JSON.stringify(remote), { headers: { 'Content-Type': 'application/json' } }));
+    }
+    return remote;
+  } catch {
+    return null;
+  }
+}
