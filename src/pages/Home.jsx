@@ -49,7 +49,7 @@ export default function Home() {
               <MapPin size={32} />
             </div>
             <span className="font-bold text-sm">Trouver une pharmacie</span>
-            <span className="text-xs text-muted mt-1">Carte & gardes</span>
+            <span className="text-xs text-muted mt-1">Gardes & carte</span>
           </div>
 
         </div>

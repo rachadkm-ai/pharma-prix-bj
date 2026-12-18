@@ -26,7 +26,7 @@ export default function BottomNav() {
       </NavLink>
       <NavLink to="/pharmacies" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
         <MapPin className="nav-icon" />
-        <span>Carte</span>
+        <span>Pharmacies</span>
       </NavLink>
     </nav>
   );

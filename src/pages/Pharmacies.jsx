@@ -3,7 +3,7 @@ import { MapPin, Clock } from 'lucide-react';
 import GardeList from '../components/GardeList';
 
 export default function Pharmacies() {
-  const [activeTab, setActiveTab] = useState('all');
+  const [activeTab, setActiveTab] = useState('garde');
 
   return (
     <div style={{ padding: '3.25rem 1rem 6rem', height: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -13,17 +13,17 @@ export default function Pharmacies() {
       </div>
 
       <div className="tabs-container">
-        <div 
-          className={`tab-button flex justify-center items-center gap-2 ${activeTab === 'all' ? 'active' : ''}`}
-          onClick={() => setActiveTab('all')}
-        >
-          <MapPin size={16} /> Trouver
-        </div>
-        <div 
+        <div
           className={`tab-button flex justify-center items-center gap-2 ${activeTab === 'garde' ? 'active' : ''}`}
           onClick={() => setActiveTab('garde')}
         >
           <Clock size={16} /> De garde
+        </div>
+        <div
+          className={`tab-button flex justify-center items-center gap-2 ${activeTab === 'all' ? 'active' : ''}`}
+          onClick={() => setActiveTab('all')}
+        >
+          <MapPin size={16} /> Carte
         </div>
       </div>
 

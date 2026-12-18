@@ -29,14 +29,17 @@ export default function GardeList() {
   const gardes = useMemo(() => liste?.gardes || [], [liste]);
   const departements = useMemo(() => [...new Set(gardes.map((g) => g.departement))].sort(), [gardes]);
 
-  const resultats = useMemo(() => {
-    const nq = norm(q);
-    return gardes
-      .filter((g) => g.debut <= date && date <= g.fin)
-      .filter((g) => !dep || g.departement === dep)
-      .filter((g) => !nq || norm(`${g.nom} ${g.commune} ${g.arrondissement} ${g.adresse} ${g.zone}`).includes(nq))
-      .sort((a, b) => a.commune.localeCompare(b.commune, 'fr') || a.nom.localeCompare(b.nom, 'fr'));
-  }, [gardes, date, dep, q]);
+  const nq = norm(q.trim());
+  // Une recherche texte porte sur tout le Bénin : « Calavi » doit trouver
+  // Abomey-Calavi même si le filtre est resté sur le Littoral.
+  const toutLeBenin = !dep || nq !== '';
+  const gardesDuJour = useMemo(() => gardes.filter((g) => g.debut <= date && date <= g.fin), [gardes, date]);
+
+  const resultats = useMemo(() => gardesDuJour
+    .filter((g) => toutLeBenin || g.departement === dep)
+    .filter((g) => !nq || norm(`${g.nom} ${g.commune} ${g.arrondissement} ${g.adresse} ${g.zone} ${g.departement}`).includes(nq))
+    .sort((a, b) => a.commune.localeCompare(b.commune, 'fr') || a.nom.localeCompare(b.nom, 'fr')),
+  [gardesDuJour, toutLeBenin, dep, nq]);
 
   const choisirDep = (v) => { setDep(v); localStorage.setItem(PREF_DEP, v); };
 
@@ -76,12 +79,26 @@ export default function GardeList() {
 
       <p className="text-sm font-semibold">
         {resultats.length} pharmacie{resultats.length > 1 ? 's' : ''} de garde {periode}
+        {nq && dep && <span className="text-muted" style={{ fontWeight: 400 }}> · recherche dans tout le Bénin</span>}
       </p>
 
-      {resultats.length === 0 && (
+      {resultats.length === 0 && gardesDuJour.length === 0 && (
         <p className="text-sm text-muted">
           Aucun programme de garde reçu pour cette date. Il est souvent publié en cours de semaine : réessayez plus tard.
         </p>
+      )}
+
+      {resultats.length === 0 && gardesDuJour.length > 0 && (
+        <div className="text-sm text-muted flex-col gap-2">
+          <p>
+            {nq
+              ? <>Aucune pharmacie de garde ne correspond à « {q.trim()} ». Vérifiez l'orthographe ou essayez le nom de la commune.</>
+              : <>Aucune pharmacie de garde reçue pour {dep} à cette date.</>}
+          </p>
+          {nq
+            ? <button type="button" className="btn btn-outline" style={{ alignSelf: 'flex-start', padding: '0.5rem 1rem' }} onClick={() => setQ('')}>Effacer la recherche</button>
+            : <button type="button" className="btn btn-outline" style={{ alignSelf: 'flex-start', padding: '0.5rem 1rem' }} onClick={() => choisirDep('')}>Voir tout le Bénin</button>}
+        </div>
       )}
 
       {resultats.map((g) => (
