@@ -1,4 +1,4 @@
-import { calculatePrice } from '../utils/priceCalculator';
+import { calculatePrice, formatPrix } from '../utils/priceCalculator';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, X, Receipt, Flag } from 'lucide-react';
@@ -32,7 +32,7 @@ export default function MedicineCard({ medicine, coefficient }) {
         <div className="flex justify-between items-end">
           <div>
             <span className="text-xs text-muted block mb-1">Prix estimé</span>
-            <div className="text-lg font-bold price-text">{price} FCFA</div>
+            <div className={price === null ? "text-sm font-semibold text-muted" : "text-lg font-bold price-text"}>{formatPrix(price)}</div>
           </div>
           
           <button 
@@ -88,7 +88,7 @@ export default function MedicineCard({ medicine, coefficient }) {
               <div className="p-4 mt-2" style={{ background: 'var(--primary-light)', borderRadius: 'var(--radius-md)' }}>
                 <div className="flex justify-between items-center">
                   <span className="font-bold text-primary">Prix Estimé</span>
-                  <span className="text-2xl font-bold price-text">{price} FCFA</span>
+                  <span className={price === null ? "font-semibold text-muted" : "text-2xl font-bold price-text"}>{formatPrix(price)}</span>
                 </div>
               </div>
             </div>

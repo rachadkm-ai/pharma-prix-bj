@@ -1,15 +1,16 @@
 import { useOrdonnance, medicineKey } from '../context/OrdonnanceContext';
-import { calculatePrice } from '../utils/priceCalculator';
+import { calculatePrice, formatPrix } from '../utils/priceCalculator';
 import { Trash2, Plus, Minus, Receipt } from 'lucide-react';
 
 export default function Ordonnance({ coefficient }) {
   const { ordonnance, updateQuantity, removeMedicine, clearOrdonnance } = useOrdonnance();
 
-  // Calculate total price
+  // Total des lignes dont le prix est connu ; les autres sont signalées à part.
   const total = ordonnance.reduce((acc, med) => {
     const unitPrice = calculatePrice(med.pght_fcfa, coefficient);
-    return acc + (unitPrice * med.quantite);
+    return unitPrice === null ? acc : acc + (unitPrice * med.quantite);
   }, 0);
+  const sansPrix = ordonnance.filter((med) => calculatePrice(med.pght_fcfa, coefficient) === null).length;
 
   return (
     <div style={{ padding: '3.25rem 1rem 7rem' }}>
@@ -34,13 +35,13 @@ export default function Ordonnance({ coefficient }) {
             {ordonnance.map((item) => {
               const key = medicineKey(item);
               const unitPrice = calculatePrice(item.pght_fcfa, coefficient);
-              const lineTotal = unitPrice * item.quantite;
+              const lineTotal = unitPrice === null ? null : unitPrice * item.quantite;
 
               return (
                 <div key={key} className="card flex-col gap-2" style={{ padding: '1rem' }}>
                   <div className="flex justify-between">
                     <h3 className="font-bold text-md" style={{ color: 'var(--text-main)' }}>{item.nom}</h3>
-                    <span className="text-primary font-bold">{lineTotal.toLocaleString()} FCFA</span>
+                    <span className={lineTotal === null ? 'text-sm text-muted' : 'text-primary font-bold'} style={{ whiteSpace: 'nowrap' }}>{formatPrix(lineTotal)}</span>
                   </div>
                   <p className="text-xs text-muted">{item.forme} - {item.dosage}</p>
                   
@@ -69,6 +70,11 @@ export default function Ordonnance({ coefficient }) {
               <span className="text-sm" style={{ opacity: 0.9 }}>Coût total estimé</span>
               <span className="text-xl font-bold">{total.toLocaleString('fr-FR')} FCFA</span>
             </div>
+            {sansPrix > 0 && (
+              <p className="text-xs" style={{ marginTop: '0.25rem', fontWeight: 600 }}>
+                {sansPrix} produit{sansPrix > 1 ? 's' : ''} sans prix connu, non compté{sansPrix > 1 ? 's' : ''} dans ce total.
+              </p>
+            )}
             <p className="text-xs" style={{ opacity: 0.8, marginTop: '0.25rem' }}>Le prix en pharmacie peut légèrement varier.</p>
           </div>
         </>
