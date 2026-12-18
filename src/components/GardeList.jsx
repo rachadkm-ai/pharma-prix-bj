@@ -26,7 +26,7 @@ export default function GardeList() {
   }, []);
 
   const date = isoBenin(jour);
-  const gardes = liste?.gardes || [];
+  const gardes = useMemo(() => liste?.gardes || [], [liste]);
   const departements = useMemo(() => [...new Set(gardes.map((g) => g.departement))].sort(), [gardes]);
 
   const resultats = useMemo(() => {
@@ -80,7 +80,7 @@ export default function GardeList() {
 
       {resultats.length === 0 && (
         <p className="text-sm text-muted">
-          Aucun programme de garde reçu pour cette date. Il est souvent publié en cours de semaine : consultez le site de l'ONPB ci-dessous.
+          Aucun programme de garde reçu pour cette date. Il est souvent publié en cours de semaine : réessayez plus tard.
         </p>
       )}
 
@@ -110,10 +110,6 @@ export default function GardeList() {
         </div>
       ))}
 
-      <p className="text-xs text-muted">
-        Source : VIHINTOH (vihintoh.bj), qui relaie le programme de l'ONPB.
-        {liste.date && ` Relevé du ${new Date(liste.date).toLocaleDateString('fr-FR')}.`}
-      </p>
     </div>
   );
 }

@@ -12,7 +12,7 @@ export default function Ordonnance({ coefficient }) {
   }, 0);
 
   return (
-    <div style={{ padding: '1.5rem 1rem 6rem' }}>
+    <div style={{ padding: '3.25rem 1rem 7rem' }}>
       <div className="flex justify-between items-center mb-4">
         <h1 className="text-xl m-0">Mon Ordonnance</h1>
         {ordonnance.length > 0 && (
@@ -30,12 +30,6 @@ export default function Ordonnance({ coefficient }) {
         </div>
       ) : (
         <>
-          <div className="card mb-4" style={{ background: 'var(--primary-gradient)', color: 'white' }}>
-            <span className="text-sm opacity-90 block mb-1">Coût Total Estimé</span>
-            <div className="text-3xl font-bold">{total.toLocaleString('fr-FR')} FCFA</div>
-            <p className="text-sm opacity-80 mt-2">Le prix en pharmacie peut légèrement varier.</p>
-          </div>
-
           <div className="flex-col gap-2">
             {ordonnance.map((item, idx) => {
               const unitPrice = calculatePrice(item.pght_fcfa, coefficient);
@@ -67,6 +61,14 @@ export default function Ordonnance({ coefficient }) {
                 </div>
               );
             })}
+          </div>
+
+          <div className="card total-bar" style={{ background: 'var(--primary-gradient)', color: 'white' }}>
+            <div className="flex justify-between items-center">
+              <span className="text-sm" style={{ opacity: 0.9 }}>Coût total estimé</span>
+              <span className="text-xl font-bold">{total.toLocaleString('fr-FR')} FCFA</span>
+            </div>
+            <p className="text-xs" style={{ opacity: 0.8, marginTop: '0.25rem' }}>Le prix en pharmacie peut légèrement varier.</p>
           </div>
         </>
       )}

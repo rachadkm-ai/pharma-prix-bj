@@ -1,34 +1,15 @@
 import { calculatePrice } from '../utils/priceCalculator';
 import { useState } from 'react';
-import { Save, Plus, X, Receipt } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Plus, X, Receipt, Flag } from 'lucide-react';
 import { useOrdonnance } from '../context/OrdonnanceContext';
 
-export default function MedicineCard({ medicine, coefficient, testMode = false }) {
+export default function MedicineCard({ medicine, coefficient }) {
   const price = calculatePrice(medicine.pght_fcfa, coefficient);
-  const [realPrice, setRealPrice] = useState('');
-  const [saved, setSaved] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   
   const { addMedicine, showToast } = useOrdonnance();
-
-  const handleSaveCorrection = (e) => {
-    e.stopPropagation();
-    if (!realPrice) return;
-    const correctionData = {
-      nom: medicine.nom,
-      pght: medicine.pght_fcfa,
-      calcPrice: price,
-      realPrice: realPrice,
-      date: new Date().toISOString()
-    };
-    
-    const existing = JSON.parse(localStorage.getItem('pharmaCorrections') || '[]');
-    existing.push(correctionData);
-    localStorage.setItem('pharmaCorrections', JSON.stringify(existing));
-    
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
-  };
+  const navigate = useNavigate();
 
   const handleAdd = (e) => {
     e.stopPropagation();
@@ -42,16 +23,16 @@ export default function MedicineCard({ medicine, coefficient, testMode = false }
       {/* Carte affichée dans la liste */}
       <div className="card" onClick={() => setIsModalOpen(true)} style={{ cursor: 'pointer' }}>
         <div className="flex justify-between items-start mb-2">
-          <h2 style={{ margin: 0, paddingRight: '1rem', color: 'var(--text-main)' }}>{medicine.nom}</h2>
+          <h2 style={{ margin: 0, paddingRight: '1rem', color: 'var(--text-main)', fontSize: '1.05rem', lineHeight: 1.3 }}>{medicine.nom}</h2>
           <span className="badge">{medicine.forme}</span>
         </div>
         
-        <p className="text-sm text-muted mb-4">{medicine.designation}</p>
+        <p className="text-muted" style={{ fontSize: '0.8rem', marginBottom: '0.75rem' }}>{medicine.designation}</p>
         
-        <div className="flex justify-between items-end mt-4">
+        <div className="flex justify-between items-end">
           <div>
-            <span className="text-sm text-muted block mb-1">Prix Estimé</span>
-            <div className="text-xl font-bold price-text">{price} FCFA</div>
+            <span className="text-xs text-muted block mb-1">Prix estimé</span>
+            <div className="text-lg font-bold price-text">{price} FCFA</div>
           </div>
           
           <button 
@@ -63,20 +44,6 @@ export default function MedicineCard({ medicine, coefficient, testMode = false }
           </button>
         </div>
 
-        {testMode && (
-          <div className="flex items-center gap-2 mt-4" style={{ borderTop: '1px solid var(--border)', paddingTop: '1rem' }} onClick={(e) => e.stopPropagation()}>
-            <input 
-              type="number" 
-              placeholder="Prix réel..." 
-              value={realPrice}
-              onChange={(e) => setRealPrice(e.target.value)}
-              className="correction-input flex-1"
-            />
-            <button className={`btn ${saved ? 'btn-outline' : 'btn-primary'}`} style={{ padding: '0.75rem 1rem' }} onClick={handleSaveCorrection}>
-              {saved ? 'OK' : <><Save size={18} /> Corriger</>}
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Pop-up Modal des détails */}
@@ -129,6 +96,10 @@ export default function MedicineCard({ medicine, coefficient, testMode = false }
             <button className="btn btn-primary" style={{ width: '100%', padding: '1rem' }} onClick={handleAdd}>
               <Receipt size={20} />
               Ajouter à l'ordonnance
+            </button>
+            <button className="btn btn-outline" style={{ width: '100%', marginTop: '0.75rem', fontSize: '0.85rem' }}
+              onClick={() => navigate(`/contact?sujet=prix&objet=${encodeURIComponent(medicine.designation || medicine.nom)}`)}>
+              <Flag size={16} /> Signaler une erreur sur ce médicament
             </button>
           </div>
         </div>

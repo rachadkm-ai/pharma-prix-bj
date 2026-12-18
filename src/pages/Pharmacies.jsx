@@ -1,21 +1,12 @@
 import { useState } from 'react';
-import { MapPin, Clock, ExternalLink } from 'lucide-react';
+import { MapPin, Clock } from 'lucide-react';
 import GardeList from '../components/GardeList';
-
-// Catégories « Tour de garde » du site de l'ONPB (listes publiées en image chaque semaine).
-const GARDE_DEPARTEMENTS = [
-  { slug: 'littoral', nom: 'Littoral', villes: 'Cotonou' },
-  { slug: 'atlantique', nom: 'Atlantique', villes: 'Abomey-Calavi, Ouidah, Allada…' },
-  { slug: 'oueme-plateau', nom: 'Ouémé / Plateau', villes: 'Porto-Novo, Sèmè-Podji, Pobè…' },
-  { slug: 'zou-collines-mono-couffo', nom: 'Zou / Collines / Mono / Couffo', villes: 'Abomey, Bohicon, Lokossa, Dassa…' },
-  { slug: 'atacora-donga-borgou-alibori', nom: 'Atacora / Donga / Borgou / Alibori', villes: 'Parakou, Natitingou, Djougou, Kandi…' },
-];
 
 export default function Pharmacies() {
   const [activeTab, setActiveTab] = useState('all');
 
   return (
-    <div style={{ padding: '1.5rem 1rem 6rem', height: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ padding: '3.25rem 1rem 6rem', height: '100vh', display: 'flex', flexDirection: 'column' }}>
       <div className="mb-4">
         <h1 className="text-xl">Pharmacies</h1>
         <p className="text-sm text-muted">Localisez les officines au Bénin.</p>
@@ -53,25 +44,6 @@ export default function Pharmacies() {
       ) : (
         <div className="flex-col gap-2 mt-4" style={{ overflowY: 'auto', paddingBottom: '5rem' }}>
           <GardeList />
-          <p className="text-sm text-muted mt-4 mb-2">
-            Programme officiel de l'Ordre National des Pharmaciens du Bénin (ONPB), par département :
-          </p>
-          {GARDE_DEPARTEMENTS.map((d) => (
-            <a
-              key={d.slug}
-              className="card flex items-center justify-between"
-              style={{ padding: '0.9rem 1rem', textDecoration: 'none', color: 'var(--text-main)' }}
-              href={`https://www.onpb.bj/category/tour-de-garde/${d.slug}/`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <span>
-                <span className="font-semibold">{d.nom}</span>
-                <span className="text-xs text-muted" style={{ display: 'block' }}>{d.villes}</span>
-              </span>
-              <ExternalLink size={18} className="text-muted" />
-            </a>
-          ))}
           <div className="card text-sm" style={{ padding: '0.9rem 1rem' }}>
             <p className="font-semibold mb-2">Un doute sur une garde ?</p>
             <p className="text-muted">

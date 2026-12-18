@@ -9,8 +9,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'data/medicaments-abmed-normalise.json'],
       manifest: {
-        name: 'Pharma Prix BJ',
-        short_name: 'PharmaPrix',
+        name: 'Pharma Guide BJ',
+        short_name: 'Pharma Guide',
         description: 'Trouvez le prix approximatif de vos médicaments en pharmacie au Bénin.',
         theme_color: '#0d9488',
         background_color: '#f8fafc',

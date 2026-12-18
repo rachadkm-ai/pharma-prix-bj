@@ -1,6 +1,6 @@
 {
   "appId": "bj.pharmaprix.app",
-  "appName": "Pharma Prix BJ",
+  "appName": "Pharma Guide BJ",
   "webDir": "dist",
   "android": {
     "allowMixedContent": false
