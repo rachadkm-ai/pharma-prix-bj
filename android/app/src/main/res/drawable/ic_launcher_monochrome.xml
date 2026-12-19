@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône thématique Android 13+ : croix évidée au centre (le soleil). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+        android:pathData="M47.05,30 L60.95,30 L62.84,31.89 L62.84,45.16 L76.11,45.16 L78,47.05 L78,60.95 L76.11,62.84 L62.84,62.84 L62.84,76.11 L60.95,78 L47.05,78 L45.16,76.11 L45.16,62.84 L31.89,62.84 L30,60.95 L30,47.05 L31.89,45.16 L45.16,45.16 L45.16,31.89 Z M48.00,54 a6,6 0 1,0 12.00,0 a6,6 0 1,0 -12.00,0 Z"/>
+</vector>
