@@ -17,9 +17,11 @@ function GlobalToast() {
   return <div className="toast-notification">{toast}</div>;
 }
 
-// Rejoue une petite animation d'entrée à chaque changement de page.
+// Rejoue une petite animation d'entrée à chaque changement de page,
+// et remonte en haut : sinon la nouvelle page s'ouvre au défilement de l'ancienne.
 function AnimatedPage({ children }) {
   const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   return <div key={pathname} className="page-transition">{children}</div>;
 }
 
