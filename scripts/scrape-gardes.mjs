@@ -52,6 +52,62 @@ export function normaliserTels(brut) {
   return out;
 }
 
+// --- Coordonnées GPS -------------------------------------------------------
+// L'API renvoie parfois des coordonnées fausses (ex. une pharmacie d'Abomey-Calavi
+// placée à 320 km). Une coordonnée fausse donne un itinéraire et une distance faux :
+// mieux vaut aucune coordonnée (l'app cherche alors l'itinéraire par nom et commune).
+const BENIN = { latMin: 6.1, latMax: 12.5, lngMin: 0.7, lngMax: 3.9 };
+const ECART_MAX_KM = 40; // au-delà, la pharmacie est trop loin de sa commune
+const dansLeBenin = (lat, lng) => lat >= BENIN.latMin && lat <= BENIN.latMax && lng >= BENIN.lngMin && lng <= BENIN.lngMax;
+
+export function distanceKm(a, b) {
+  const rad = (d) => (d * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+// Corrige ou retire les coordonnées douteuses. Modifie les gardes en place et
+// renvoie la liste des corrections (pour le journal).
+export function nettoyerCoordonnees(gardes) {
+  const corrections = [];
+  const retirer = (g, raison) => { corrections.push({ nom: g.nom, commune: g.commune, lat: g.lat, lng: g.lng, raison }); g.lat = null; g.lng = null; };
+
+  // 1. Hors du Bénin : latitude et longitude inversées, ou valeur absurde.
+  for (const g of gardes) {
+    if (g.lat == null || g.lng == null) { g.lat = null; g.lng = null; continue; }
+    if (dansLeBenin(g.lat, g.lng)) continue;
+    if (dansLeBenin(g.lng, g.lat)) {
+      corrections.push({ nom: g.nom, commune: g.commune, lat: g.lat, lng: g.lng, raison: 'latitude et longitude inversées' });
+      [g.lat, g.lng] = [g.lng, g.lat];
+    } else retirer(g, 'hors du Bénin');
+  }
+
+  // 2. Trop loin des autres pharmacies de la même commune (médiane, ≥ 3 points).
+  //    Une même pharmacie peut apparaître sur plusieurs périodes : un point par id.
+  const parCommune = new Map();
+  for (const g of gardes) {
+    if (g.lat == null) continue;
+    const c = parCommune.get(g.commune) || new Map();
+    c.set(g.id, g);
+    parCommune.set(g.commune, c);
+  }
+  const mediane = (v) => { const t = [...v].sort((a, b) => a - b); return t[t.length >> 1]; };
+  const centres = new Map();
+  for (const [commune, uniques] of parCommune) {
+    const pts = [...uniques.values()];
+    if (pts.length >= 3) centres.set(commune, { lat: mediane(pts.map((g) => g.lat)), lng: mediane(pts.map((g) => g.lng)) });
+  }
+  for (const g of gardes) {
+    const centre = centres.get(g.commune);
+    if (g.lat == null || !centre) continue;
+    const d = distanceKm(centre, g);
+    if (d > ECART_MAX_KM) retirer(g, `à ${Math.round(d)} km de sa commune`);
+  }
+  return corrections;
+}
+
 const propre = (s) => (s && s !== 'null' ? String(s).replace(/\s+/g, ' ').trim() : '');
 
 function convertir(p) {
@@ -100,6 +156,15 @@ async function main() {
     (a, b) => a.debut.localeCompare(b.debut) || a.departement.localeCompare(b.departement) ||
       a.commune.localeCompare(b.commune) || a.nom.localeCompare(b.nom, 'fr'),
   );
+  const corrections = nettoyerCoordonnees(gardes);
+  const vus = new Set();
+  for (const c of corrections) {
+    const cle = `${c.nom}|${c.raison}`;
+    if (vus.has(cle)) continue;
+    vus.add(cle);
+    console.log(`Coordonnées écartées : ${c.nom} (${c.commune}) ${c.lat},${c.lng} : ${c.raison}`);
+  }
+
   const periodes = [...new Set(gardes.map((g) => `${g.debut} → ${g.fin}`))];
   console.log(`${gardes.length} gardes, périodes : ${periodes.join(', ') || 'aucune'}`);
 
