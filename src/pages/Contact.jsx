@@ -37,10 +37,10 @@ export default function Contact({ dbVersion, dbCount }) {
 
   if (etat === 'envoye' || etat === 'en_attente') {
     return (
-      <div style={{ padding: '3.25rem 1rem 7rem' }}>
-        <div className="card flex-col items-center" style={{ textAlign: 'center', padding: '2rem 1.25rem' }}>
-          <CheckCircle size={48} style={{ color: 'var(--primary)', marginBottom: '1rem' }} />
-          <h1 className="text-xl">Merci !</h1>
+      <div className="page">
+        <div className="state-container" role="status">
+          <CheckCircle size={48} className="state-icon" aria-hidden="true" />
+          <h1>Merci !</h1>
           <p className="text-sm text-muted mb-4">
             {etat === 'envoye'
               ? 'Votre message nous est bien parvenu. Il nous aide à améliorer Pharma Guide BJ.'
@@ -53,19 +53,18 @@ export default function Contact({ dbVersion, dbCount }) {
   }
 
   return (
-    <div style={{ padding: '3.25rem 1rem 7rem' }}>
-      <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-sm text-muted mb-2"
-        style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer' }}>
-        <ArrowLeft size={16} /> Retour
+    <div className="page">
+      <button type="button" onClick={() => navigate(-1)} className="back-link">
+        <ArrowLeft size={18} aria-hidden="true" /> Retour
       </button>
-      <h1 className="text-xl">Contactez-nous</h1>
+      <h1>Contactez-nous</h1>
       <p className="text-sm text-muted mb-4">
         Aidez-nous à corriger : un prix différent en pharmacie, un médicament manquant, une pharmacie de garde fermée…
       </p>
 
       <form onSubmit={envoyer} className="flex-col gap-4">
         <label className="flex-col gap-2">
-          <span className="text-sm font-semibold">Sujet</span>
+          <span className="field-label">Sujet</span>
           <select className="form-field" value={sujet} onChange={(e) => setSujet(e.target.value)}>
             {SUJETS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
           </select>
@@ -73,7 +72,7 @@ export default function Contact({ dbVersion, dbCount }) {
 
         {sujet !== 'suggestion' && sujet !== 'autre' && (
           <label className="flex-col gap-2">
-            <span className="text-sm font-semibold">{sujet === 'garde' ? 'Pharmacie concernée' : 'Médicament concerné'}</span>
+            <span className="field-label">{sujet === 'garde' ? 'Pharmacie concernée' : 'Médicament concerné'}</span>
             <input className="form-field" value={objet} onChange={(e) => setObjet(e.target.value)}
               placeholder={sujet === 'garde' ? 'Ex : Pharmacie Zogbo, Cotonou' : 'Ex : Doliprane 1000 mg B/8'} />
           </label>
@@ -81,28 +80,32 @@ export default function Contact({ dbVersion, dbCount }) {
 
         {sujet === 'prix' && (
           <label className="flex-col gap-2">
-            <span className="text-sm font-semibold">Prix payé en pharmacie (FCFA)</span>
+            <span className="field-label">Prix payé en pharmacie (FCFA)</span>
             <input className="form-field" type="number" inputMode="numeric" min="0" value={prixConstate}
               onChange={(e) => setPrixConstate(e.target.value)} placeholder="Ex : 950" />
           </label>
         )}
 
         <label className="flex-col gap-2">
-          <span className="text-sm font-semibold">Message</span>
+          <span className="field-label">Message</span>
           <textarea className="form-field" rows={4} value={message} onChange={(e) => setMessage(e.target.value)}
             placeholder="Décrivez ce qui ne va pas, ou votre idée." maxLength={2000} />
         </label>
 
         <label className="flex-col gap-2">
-          <span className="text-sm font-semibold">Votre téléphone ou e-mail <span className="text-muted">(facultatif)</span></span>
+          <span className="field-label">Votre téléphone ou e-mail <span className="text-muted font-regular">(facultatif)</span></span>
           <input className="form-field" value={contact} onChange={(e) => setContact(e.target.value)}
             placeholder="Seulement si vous souhaitez une réponse" maxLength={120} />
         </label>
 
-        <button type="submit" className="btn btn-primary" disabled={etat === 'envoi' || (!message.trim() && !prixConstate)}
-          style={{ padding: '0.9rem', opacity: !message.trim() && !prixConstate ? 0.6 : 1 }}>
-          <Send size={18} /> {etat === 'envoi' ? 'Envoi…' : 'Envoyer'}
-        </button>
+        <div className="flex-col gap-2">
+          <button type="submit" className="btn btn-primary btn-block" disabled={etat === 'envoi' || (!message.trim() && !prixConstate)}>
+            <Send size={18} aria-hidden="true" /> {etat === 'envoi' ? 'Envoi…' : 'Envoyer'}
+          </button>
+          {!message.trim() && !prixConstate && (
+            <p className="field-hint text-center">Écrivez un message{sujet === 'prix' ? ' ou indiquez le prix payé' : ''} pour pouvoir envoyer.</p>
+          )}
+        </div>
       </form>
 
       <p className="text-xs text-muted mt-4">

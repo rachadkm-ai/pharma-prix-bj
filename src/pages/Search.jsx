@@ -46,20 +46,20 @@ function ListeAZ({ data, champ, coefficient }) {
       <div className="alpha-bar">
         {LETTRES.map((l) => (
           <button key={l} type="button" className={`alpha-btn ${l === lettre ? 'active' : ''}`}
-            disabled={!parLettre[l]} style={!parLettre[l] ? { opacity: 0.35 } : undefined}
+            disabled={!parLettre[l]} aria-pressed={l === lettre}
             onClick={() => setLettre(l)}>{l}</button>
         ))}
       </div>
       <p className="text-sm text-muted mb-2">
         {liste.length} médicament{liste.length > 1 ? 's' : ''} {champ === 'dci' ? 'dont le principe actif commence' : 'commençant'} par « {lettre === '#' ? 'un chiffre ou un symbole' : lettre} »
       </p>
-      <div className="flex-col gap-2">
+      <div className="flex-col gap-3">
         {liste.slice(0, nb).map((med, idx) => (
           <MedicineCard key={`${med.designation}-${idx}`} medicine={med} coefficient={coefficient} />
         ))}
       </div>
       {nb < liste.length && (
-        <button ref={finRef} type="button" className="btn btn-outline" style={{ width: '100%', marginTop: '0.5rem' }}
+        <button ref={finRef} type="button" className="btn btn-outline btn-block mt-2"
           onClick={() => setNb((n) => n + PAS)}>
           Afficher la suite ({liste.length - nb})
         </button>
@@ -70,8 +70,10 @@ function ListeAZ({ data, champ, coefficient }) {
 
 export default function Search({ data, loading, coefficient }) {
   const location = useLocation();
+  // L'onglet ne choisit que le classement de la liste A-Z (par nom ou par DCI) ;
+  // une recherche tapée porte toujours sur le nom ET le principe actif.
   const [activeTab, setActiveTab] = useState('nom'); // 'nom' or 'dci'
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => new URLSearchParams(location.search).get('q') || '');
 
   // Set default tab from URL if present
   useEffect(() => {
@@ -80,65 +82,76 @@ export default function Search({ data, loading, coefficient }) {
     if (tab === 'nom' || tab === 'dci') {
       setActiveTab(tab);
     }
+    const q = params.get('q');
+    if (q !== null) setQuery(q);
   }, [location]);
 
   // Recherche insensible aux accents et à la casse, mot par mot : chaque mot tapé
-  // doit se retrouver dans le nom (ou la DCI), le dosage, la forme ou le
-  // conditionnement. « paracetamol 500 », « coartem 80 », « amoxicilline sirop » marchent.
+  // doit se retrouver dans le nom, la DCI, le dosage, la forme ou le conditionnement.
+  // « doliprane », « paracetamol 500 », « coartem 80 », « amoxicilline sirop » marchent.
+  // Les produits dont le NOM correspond passent en premier.
   const { resultats, totalResultats } = useMemo(() => {
     const mots = sansAccent(query).split(/\s+/).filter(Boolean);
     if (mots.length === 0) return { resultats: [], totalResultats: 0 };
-    const texte = activeTab === 'nom'
-      ? (med) => `${med.nom} ${med.designation} ${med.dosage} ${med.forme}`
-      : (med) => `${med.dci} ${med.dosage} ${med.forme} ${med.conditionnement}`;
-
-    const tous = data.filter((med) => {
-      const t = sansAccent(texte(med));
-      return mots.every((m) => t.includes(m));
-    });
+    const parNom = [];
+    const parDci = [];
+    for (const med of data) {
+      const t = sansAccent(`${med.nom} ${med.designation} ${med.dci} ${med.dosage} ${med.forme} ${med.conditionnement}`);
+      if (!mots.every((m) => t.includes(m))) continue;
+      const nom = sansAccent(`${med.nom} ${med.designation}`);
+      (mots.some((m) => nom.includes(m) && !/^\d/.test(m)) ? parNom : parDci).push(med);
+    }
+    const tous = parNom.concat(parDci);
     // On n'affiche que les 50 premiers pour rester fluide sur mobile.
     return { resultats: tous.slice(0, MAX_RESULTATS), totalResultats: tous.length };
-  }, [query, data, activeTab]);
+  }, [query, data]);
   const filteredData = resultats;
+  const recherche = query.trim() !== '';
 
   return (
-    <div style={{ padding: '3.25rem 1rem 6rem' }}>
+    <div className="page">
       <h1 className="mb-4">Recherche</h1>
       
-      <div className="tabs-container">
-        <div 
-          className={`tab-button ${activeTab === 'nom' ? 'active' : ''}`}
-          onClick={() => { setActiveTab('nom'); setQuery(''); }}
-        >
-          Nom Commercial
-        </div>
-        <div 
-          className={`tab-button ${activeTab === 'dci' ? 'active' : ''}`}
-          onClick={() => { setActiveTab('dci'); setQuery(''); }}
-        >
-          Principe Actif (DCI)
-        </div>
-      </div>
-
       <SearchBar 
         value={query} 
         onChange={setQuery} 
-        placeholder={activeTab === 'nom' ? "Ex: Doliprane, Aspegic..." : "Ex: Paracetamol, Ibuprofene..."}
+        placeholder="Nom ou principe actif…"
       />
 
+      {!recherche && (
+      <div className="tabs-container mt-4" role="tablist" aria-label="Classer la liste">
+        <button type="button" role="tab" aria-selected={activeTab === 'nom'}
+          className={`tab-button ${activeTab === 'nom' ? 'active' : ''}`}
+          onClick={() => setActiveTab('nom')}
+        >
+          Liste par nom
+        </button>
+        <button type="button" role="tab" aria-selected={activeTab === 'dci'}
+          className={`tab-button ${activeTab === 'dci' ? 'active' : ''}`}
+          onClick={() => setActiveTab('dci')}
+        >
+          Par principe actif
+        </button>
+      </div>
+      )}
+
       <div className="mt-4">
-        {loading && <p className="text-muted text-center mt-4">Chargement de la base de données...</p>}
+        {loading && (
+          <div aria-busy="true" aria-label="Chargement de la base de données">
+            <p className="text-sm text-muted mb-2">Chargement de la base de données…</p>
+            <div className="skeleton" /><div className="skeleton" /><div className="skeleton" />
+          </div>
+        )}
         
         {!loading && query.trim() && filteredData.length === 0 && (
           <div className="state-container">
-            <p>Aucun résultat pour « {query.trim()} » en recherche par {activeTab === 'nom' ? 'nom commercial' : 'principe actif (DCI)'}.</p>
-            <p className="text-sm text-muted mt-2">
-              Vérifiez l'orthographe, essayez seulement le début du nom
-              {activeTab === 'nom' ? ', ou cherchez par principe actif (DCI).' : ', ou cherchez par nom commercial.'}
+            <p className="state-title">Aucun médicament trouvé pour « {query.trim()} ».</p>
+            <p className="text-sm text-muted">
+              Vérifiez l'orthographe, essayez seulement le début du nom (ex. « parac »),
+              ou retirez le dosage.
             </p>
-            <button type="button" className="btn btn-outline mt-2"
-              onClick={() => setActiveTab(activeTab === 'nom' ? 'dci' : 'nom')}>
-              Chercher « {query.trim()} » par {activeTab === 'nom' ? 'principe actif' : 'nom commercial'}
+            <button type="button" className="btn btn-outline mt-2" onClick={() => setQuery('')}>
+              Effacer la recherche
             </button>
           </div>
         )}
@@ -150,7 +163,7 @@ export default function Search({ data, loading, coefficient }) {
         )}
 
         {!loading && filteredData.length > 0 && (
-          <div className="flex-col gap-2">
+          <div className="flex-col gap-3">
             {filteredData.map((med, idx) => (
               <MedicineCard key={idx} medicine={med} coefficient={coefficient} />
             ))}

@@ -1,13 +1,14 @@
-import { calculatePrice, formatPrix } from '../utils/priceCalculator';
+import { calculatePrice } from '../utils/priceCalculator';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, X, Receipt, Flag } from 'lucide-react';
 import { useOrdonnance } from '../context/OrdonnanceContext';
+import Prix from './Prix';
 
 export default function MedicineCard({ medicine, coefficient }) {
   const price = calculatePrice(medicine.pght_fcfa, coefficient);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  
+
   const { addMedicine, showToast } = useOrdonnance();
   const navigate = useNavigate();
 
@@ -18,89 +19,87 @@ export default function MedicineCard({ medicine, coefficient }) {
     setIsModalOpen(false); // Close modal on add if open
   };
 
+  const titleId = `fiche-${(medicine.n_amm || medicine.designation || medicine.nom || '').replace(/[^\w-]/g, '')}`;
+
   return (
     <>
       {/* Carte affichée dans la liste */}
-      <div className="card" onClick={() => setIsModalOpen(true)} style={{ cursor: 'pointer' }}>
-        <div className="flex justify-between items-start mb-2">
-          <h2 style={{ margin: 0, paddingRight: '1rem', color: 'var(--text-main)', fontSize: '1.05rem', lineHeight: 1.3 }}>{medicine.nom}</h2>
-          <span className="badge">{medicine.forme}</span>
+      <div className="card card-interactive" onClick={() => setIsModalOpen(true)}>
+        <div className="med-card-head">
+          <h2 className="med-name">{medicine.nom}</h2>
+          {medicine.forme && <span className="badge" title={medicine.forme}>{medicine.forme}</span>}
         </div>
-        
-        <p className="text-muted" style={{ fontSize: '0.8rem', marginBottom: '0.75rem' }}>{medicine.designation}</p>
-        
-        <div className="flex justify-between items-end">
+
+        <p className="med-designation">{medicine.designation}</p>
+
+        <div className="med-card-foot">
           <div>
-            <span className="text-xs text-muted block mb-1">Prix estimé</span>
-            <div className={price === null ? "text-sm font-semibold text-muted" : "text-lg font-bold price-text"}>{formatPrix(price)}</div>
+            <span className="price-label">Prix estimé</span>
+            <Prix value={price} />
           </div>
-          
-          <button 
-            className="add-to-cart-btn" 
+
+          <button
+            type="button"
+            className="add-to-cart-btn"
             onClick={handleAdd}
-            title="Ajouter à l'ordonnance"
+            aria-label={`Ajouter ${medicine.nom} à l'ordonnance`}
           >
-            <Plus size={16} /> Ajouter
+            <Plus size={18} aria-hidden="true" /> Ajouter
           </button>
         </div>
 
       </div>
 
-      {/* Pop-up Modal des détails */}
+      {/* Fiche détail (feuille modale) */}
       {isModalOpen && (
         <div className="modal-overlay" onClick={() => setIsModalOpen(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-between items-center mb-4">
-              <h1 className="m-0 text-xl text-primary">{medicine.nom}</h1>
-              <button onClick={() => setIsModalOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0.5rem' }}>
-                <X size={24} color="var(--text-muted)" />
+          <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-head">
+              <h1 id={titleId} className="sheet-title">{medicine.nom}</h1>
+              <button type="button" className="icon-btn is-ghost" aria-label="Fermer la fiche" onClick={() => setIsModalOpen(false)}>
+                <X size={24} aria-hidden="true" />
               </button>
             </div>
-            
-            <div className="flex-col gap-4 mb-6">
-              <div>
-                <span className="text-xs text-muted font-bold uppercase">DCI (Principe Actif)</span>
-                <p className="font-semibold">{medicine.dci}</p>
-              </div>
-              
-              <div className="flex gap-4">
-                <div style={{ flex: 1 }}>
-                  <span className="text-xs text-muted font-bold uppercase">Dosage</span>
-                  <p>{medicine.dosage}</p>
-                </div>
-                <div style={{ flex: 1 }}>
-                  <span className="text-xs text-muted font-bold uppercase">Conditionnement</span>
-                  <p>{medicine.conditionnement}</p>
-                </div>
-              </div>
 
-              <div className="flex gap-4">
-                <div style={{ flex: 1 }}>
-                  <span className="text-xs text-muted font-bold uppercase">Laboratoire</span>
-                  <p>{medicine.titulaire_amm}</p>
-                </div>
-                <div style={{ flex: 1 }}>
-                  <span className="text-xs text-muted font-bold uppercase">Origine</span>
-                  <p>{medicine.pays_origine}</p>
-                </div>
+            <div className="facts">
+              <div className="is-wide">
+                <span className="fact-label">Principe actif (DCI)</span>
+                <p className="fact-value font-semibold">{medicine.dci}</p>
               </div>
-              
-              <div className="p-4 mt-2" style={{ background: 'var(--primary-light)', borderRadius: 'var(--radius-md)' }}>
-                <div className="flex justify-between items-center">
-                  <span className="font-bold text-primary">Prix Estimé</span>
-                  <span className={price === null ? "font-semibold text-muted" : "text-2xl font-bold price-text"}>{formatPrix(price)}</span>
-                </div>
+              <div>
+                <span className="fact-label">Dosage</span>
+                <p className="fact-value">{medicine.dosage}</p>
+              </div>
+              <div>
+                <span className="fact-label">Conditionnement</span>
+                <p className="fact-value">{medicine.conditionnement}</p>
+              </div>
+              <div>
+                <span className="fact-label">Laboratoire</span>
+                <p className="fact-value">{medicine.titulaire_amm}</p>
+              </div>
+              <div>
+                <span className="fact-label">Origine</span>
+                <p className="fact-value">{medicine.pays_origine}</p>
               </div>
             </div>
 
-            <button className="btn btn-primary" style={{ width: '100%', padding: '1rem' }} onClick={handleAdd}>
-              <Receipt size={20} />
-              Ajouter à l'ordonnance
-            </button>
-            <button className="btn btn-outline" style={{ width: '100%', marginTop: '0.75rem', fontSize: '0.85rem' }}
-              onClick={() => navigate(`/contact?sujet=prix&objet=${encodeURIComponent(medicine.designation || medicine.nom)}`)}>
-              <Flag size={16} /> Signaler une erreur sur ce médicament
-            </button>
+            <div className="price-panel">
+              <span className="price-panel-label">Prix estimé</span>
+              <Prix value={price} size="lg" />
+              <span className="price-panel-note">Prix public indicatif ; il peut légèrement varier selon la pharmacie.</span>
+            </div>
+
+            <div className="sheet-actions">
+              <button type="button" className="btn btn-primary btn-block" onClick={handleAdd}>
+                <Receipt size={20} aria-hidden="true" />
+                Ajouter à l'ordonnance
+              </button>
+              <button type="button" className="btn btn-outline btn-block btn-sm"
+                onClick={() => navigate(`/contact?sujet=prix&objet=${encodeURIComponent(medicine.designation || medicine.nom)}`)}>
+                <Flag size={16} aria-hidden="true" /> Signaler une erreur sur ce médicament
+              </button>
+            </div>
           </div>
         </div>
       )}
